@@ -2,6 +2,16 @@ apiVersion: v1
 entries:
   pancakeslicer:
   - apiVersion: v2
+    appVersion: 0.6.0
+    created: "2026-12-27T20:06:52.761062027Z"
+    description: PancakeSlicer web UI, service and slicing engine in one container
+    digest: f7993c510c357491ca34ae867a96eb1df750bf36893d669a6c4b642566a0d6f5
+    name: pancakeslicer
+    type: application
+    urls:
+    - https://github.com/RoelAdriaans/pancakeslicer-helm-chart/releases/download/pancakeslicer-0.1.8/pancakeslicer-0.1.8.tgz
+    version: 0.1.8
+  - apiVersion: v2
     appVersion: 0.5.7
     created: "2026-12-26T21:44:37.188428709Z"
     description: PancakeSlicer web UI, service and slicing engine in one container
@@ -81,4 +91,4 @@ entries:
     urls:
     - https://github.com/RoelAdriaans/pancakeslicer-helm-chart/releases/download/pancakeslicer-0.1.0/pancakeslicer-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-26T21:44:37.188453486Z"
+generated: "2026-12-27T20:06:52.761112531Z"
