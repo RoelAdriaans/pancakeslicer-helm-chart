@@ -35,12 +35,23 @@ spec:
               value: {{ .Values.config.printerNetwork | quote }}
             - name: PANCAKE_STAGE_CACHE_MAX_MB
               value: {{ .Values.config.stageCacheMaxMb | quote }}
+            {{- if .Values.config.allowedHosts }}
+            - name: ORCA_WEB_ALLOWED_HOSTS
+              value: {{ .Values.config.allowedHosts | quote }}
+            {{- end }}
+            {{- if .Values.config.trustedProxies }}
+            - name: ORCA_WEB_TRUSTED_PROXIES
+              value: {{ .Values.config.trustedProxies | quote }}
+            {{- end }}
             {{- if or .Values.existingSecret .Values.bearerToken }}
             - name: ORCA_WEB_BEARER_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: {{ default (include "pancakeslicer.fullname" .) .Values.existingSecret }}
                   key: ORCA_WEB_BEARER_TOKEN
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- tpl (toYaml .) $ | nindent 12 }}
             {{- end }}
           readinessProbe:
             tcpSocket:
