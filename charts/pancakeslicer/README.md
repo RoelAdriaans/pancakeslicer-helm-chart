@@ -50,6 +50,9 @@ The chart creates the `pancakeslicer` namespace and installs all resources into 
 | `config.maxJobs` | `"2"` | `ORCA_WEB_MAX_JOBS` | Slices running at once; more are queued. |
 | `config.printerNetwork` | `lan` | `ORCA_WEB_PRINTER_NETWORK` | `lan`, `off`, or comma-separated CIDRs/host names the app may reach for printers. |
 | `config.stageCacheMaxMb` | `"1024"` | `PANCAKE_STAGE_CACHE_MAX_MB` | Cap in MB for the engine stage cache (disposable). |
+| `config.allowedHosts` | `""` | `ORCA_WEB_ALLOWED_HOSTS` | Comma-separated allowed host names/domains (required when accessing through a custom host or Ingress). |
+| `config.trustedProxies` | `""` | `ORCA_WEB_TRUSTED_PROXIES` | Comma-separated trusted reverse proxy IPs or CIDRs (e.g. `10.0.0.0/8,172.16.0.0/12`). |
+| `extraEnv` | `[]` | *(any)* | Additional Kubernetes `EnvVar` entries (`name`/`value` or `valueFrom`, templated with `tpl`). |
 
 ### Authentication
 
@@ -70,24 +73,28 @@ The chart creates the `pancakeslicer` namespace and installs all resources into 
 | Value | Default | Description |
 |---|---|---|
 | `ingress.enabled` | `false` | Create an Ingress. |
-| `ingress.className` | `""` | `ingressClassName` (e.g. `nginx`). |
-| `ingress.annotations` | `{}` | Ingress annotations, e.g. `nginx.ingress.kubernetes.io/proxy-body-size: 512m` for large model uploads. |
+| `ingress.className` | `""` | `ingressClassName` (e.g. `haproxy`). |
+| `ingress.annotations` | `{}` | Ingress annotations, e.g. `haproxy.org/request-body-size: 512m` for large model uploads. |
 | `ingress.hosts` | one example host | List of `{host, paths: [{path, pathType}]}`. `pathType` defaults to `Prefix`. |
 | `ingress.tls` | `[]` | Standard Ingress TLS list: `{secretName, hosts}`. |
 
-#### Example: basic authentication (ingress-nginx)
+#### Example: basic authentication (HAProxy Ingress)
 
 > **Warning:** PancakeSlicer has no built-in user authentication. If you expose it through an Ingress, **anyone who can reach it, including the whole internet, can use it**. Always put authentication in front of it (and use TLS) before exposing it publicly.
 
-Generate an htpasswd entry (the Secret key must be named `auth`):
+Generate a crypt(3) password hash (with the HAProxy Kubernetes Ingress Controller, each key in the Secret is a username):
 
 ```sh
-htpasswd -nb admin 'my-password'   # prints admin:$apr1$...
+openssl passwd -6 'my-password'   # prints $6$...
 ```
 
 Then define the Secret through `extraObjects` so it is deployed with the chart, in one release:
 
 ```yaml
+config:
+  allowedHosts: "pancake.example.com"
+  trustedProxies: "10.0.0.0/8"
+
 extraObjects:
   - apiVersion: v1
     kind: Secret
@@ -96,20 +103,23 @@ extraObjects:
       namespace: pancakeslicer
     type: Opaque
     stringData:
-      auth: "admin:$apr1$REPLACE_WITH_HTPASSWD_HASH"
+      admin: "$6$REPLACE_WITH_PASSWORD_HASH"
 
 ingress:
   enabled: true
-  className: nginx
+  className: haproxy
   annotations:
-    nginx.ingress.kubernetes.io/proxy-body-size: 512m
-    nginx.ingress.kubernetes.io/auth-type: basic
-    nginx.ingress.kubernetes.io/auth-secret: pancakeslicer-basic-auth
-    nginx.ingress.kubernetes.io/auth-realm: "Authentication Required"
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    haproxy.org/auth-realm: "Authentication Required"
+    haproxy.org/auth-secret: pancakeslicer-basic-auth
+    haproxy.org/auth-type: basic-auth
+    haproxy.org/request-body-size: 512m
+    haproxy.org/ssl-redirect: "true"
   hosts:
     - host: pancake.example.com
       paths:
         - path: /
+          pathType: Prefix
   tls:
     - secretName: pancakeslicer-tls
       hosts:

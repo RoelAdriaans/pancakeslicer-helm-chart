@@ -40,6 +40,27 @@
         "stageCacheMaxMb": {
           "type": "string",
           "description": "Engine stage cache cap in MB (disposable)."
+        },
+        "allowedHosts": {
+          "type": "string",
+          "description": "Comma-separated allowed host names/domains."
+        },
+        "trustedProxies": {
+          "type": "string",
+          "description": "Comma-separated trusted proxy IPs or CIDRs."
+        }
+      }
+    },
+    "extraEnv": {
+      "type": "array",
+      "description": "Extra environment variables to pass to the container (Kubernetes EnvVar entries; templated with tpl).",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string" },
+          "value": { "type": "string" },
+          "valueFrom": { "type": "object" }
         }
       }
     },
